@@ -18,6 +18,13 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("assets/fonts/plus-jakarta-sans.ttf") format("truetype");
+  font-weight: 200 800;
+  font-display: swap;
+}
+
 :root {
   color-scheme: light dark;
   --hover-surface: light-dark(#e8e8e5, #343433);
@@ -32,6 +39,7 @@
   --mono: "Geist Mono", monospace;
   --pixel: "Geist Pixel", var(--mono);
   --ease: cubic-bezier(.2, .75, .25, 1);
+  --reveal-distance: 16px;
   --gutter: clamp(1.25rem, 5vw, 5rem);
 }
 
@@ -1263,7 +1271,7 @@ dt {
   background: #444;
 }
 
-.field-art img {
+.field-art > img {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -1272,8 +1280,55 @@ dt {
   transition: transform .65s var(--ease);
 }
 
-.project-link:hover .field-art img {
+.project-link:hover .field-art > img,
+.project-detail:hover .field-art > img {
   transform: scale(1.035);
+}
+
+.academix-art > img {
+  transition: transform .65s var(--ease), filter .3s ease;
+}
+
+.project-link:is(:hover, :focus-visible) .academix-art > img,
+.project-detail:hover .academix-art > img {
+  filter: brightness(.72);
+}
+
+.academix-brand {
+  position: absolute;
+  left: 6%;
+  bottom: 8%;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  max-width: 88%;
+  color: white;
+  font: 700 clamp(1.5rem, 3vw, 2.75rem)/1.1 "Plus Jakarta Sans", Geist, sans-serif;
+  letter-spacing: -.055em;
+  text-shadow: 0 1px 8px #0008;
+}
+
+.academix-brand .academix-logo {
+  display: block;
+  width: clamp(2rem, 4vw, 3.5rem);
+  height: auto;
+  flex: none;
+  filter: grayscale(1);
+  transition: filter .3s ease;
+}
+
+.academix-mix {
+  color: #c9a84c;
+  filter: grayscale(1);
+  display: inline-block;
+  transition: filter .3s ease;
+}
+
+.project-link:is(:hover, :focus-visible) .academix-logo,
+.project-link:is(:hover, :focus-visible) .academix-mix,
+.project-detail:hover .academix-logo,
+.project-detail:hover .academix-mix {
+  filter: grayscale(0);
 }
 
 .field-word {
@@ -1327,7 +1382,8 @@ dt {
   transition: transform .2s var(--ease);
 }
 
-.project-link:hover .card-arrow {
+.project-link:hover .card-arrow,
+.project-detail:hover .card-arrow {
   transform: translate(2px, -2px);
 }
 
@@ -1722,6 +1778,18 @@ html[data-theme="dark"] .stack-logo-dark {
   }
 }
 
+@keyframes reveal-panel {
+  from {
+    opacity: .7;
+    transform: translateY(var(--reveal-distance));
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
 
   .hero-copy,
@@ -1734,7 +1802,7 @@ html[data-theme="dark"] .stack-logo-dark {
   }
 
   .in-view {
-    animation: arrive .46s var(--ease) .5s both;
+    animation: reveal-panel .45s var(--ease) both;
   }
 }
 
