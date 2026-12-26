@@ -3,7 +3,7 @@ const navigation = document.querySelector("#site-nav");
 const sidebarButton = document.querySelector(".sidebar-toggle");
 const mobileMenu = document.querySelector("#mobile-menu");
 const closeButton = mobileMenu.querySelector(".mobile-close");
-const compactLayout = window.matchMedia("(max-width: 43rem)");
+const compactLayout = window.matchMedia("(max-width: 74.99rem)");
 const wideLayout = window.matchMedia("(min-width: 75rem)");
 const navHome = document.createComment("Navigation home");
 navigation.before(navHome);
