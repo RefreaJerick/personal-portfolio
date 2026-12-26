@@ -75,7 +75,7 @@ try {
       assert.equal(await evaluate("document.querySelectorAll('.portrait-placeholder').length"), 0, 'portrait placeholder removed');
       assert.equal(await evaluate("document.querySelector('.display-name')?.innerText"), 'Jerick\nRefrea.', 'hero name stays on two lines');
       assert.equal(await evaluate("document.querySelector('.portrait-frame img')?.getAttribute('src')"), 'assets/media/pixel-portrait.png', 'hero portrait source');
-      assert.equal(await evaluate("document.querySelector('.portrait-frame img')?.getAttribute('alt')"), 'Portrait of Jerick Refrea', 'hero portrait alt text');
+      assert.equal(await evaluate("document.querySelector('.portrait-frame img')?.getAttribute('alt')"), 'Pixel portrait of Jerick Refrea', 'hero portrait alt text');
       assert.equal(await evaluate("getComputedStyle(document.querySelector('.portrait-frame img')).filter.includes('grayscale')"), true, 'hero portrait is black and white');
       assert.equal(await evaluate("document.querySelector('.hero-bubble .intro')?.textContent.trim()"), 'I build web applications and explore how AI agents can help developers ship thoughtful, dependable software.', 'hero intro speech bubble');
       assert.equal(await evaluate("document.querySelector('.hero-cta')?.getAttribute('href')"), 'assets/resume.pdf', 'resume link destination');
