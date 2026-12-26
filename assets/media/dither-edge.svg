@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="80" viewBox="0 0 900 80" shape-rendering="crispEdges">
+  <defs>
+    <pattern id="dots" width="12" height="12" patternUnits="userSpaceOnUse">
+      <rect x="1" y="1" width="3" height="3" fill="#888"/>
+      <rect x="7" y="7" width="2" height="2" fill="#aaa"/>
+    </pattern>
+  </defs>
+  <path fill="url(#dots)" d="M0 48H24V36H48V24H84V12H132V24H168V36H204V48H252V60H288V48H324V36H360V24H408V36H444V48H492V60H540V48H576V36H612V24H648V12H696V24H732V36H768V48H816V60H852V48H900V80H0Z"/>
+</svg>
