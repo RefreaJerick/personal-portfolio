@@ -1,0 +1,26 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="900" height="360" viewBox="0 0 900 360" shape-rendering="crispEdges">
+  <defs>
+    <pattern id="shade" width="8" height="8" patternUnits="userSpaceOnUse">
+      <rect width="2" height="2" fill="#777"/>
+      <rect x="4" y="4" width="2" height="2" fill="#777"/>
+    </pattern>
+    <!-- Rounded pixel puffs, a highlight, and a dithered flat underside. -->
+    <g id="cloud">
+      <path fill="#aaa" d="M0 56H8V40H24V32H48V16H56V8H72V0H104V8H120V24H136V16H160V24H176V40H192V48H200V72H192V80H176V88H24V80H8V72H0Z"/>
+      <path fill="#ddd" d="M24 40H56V24H64V16H104V24H112V40H144V32H160V40H168V48H184V56H16V48H24Z"/>
+      <path fill="url(#shade)" d="M8 64H32V72H168V64H192V72H176V80H24V72H8Z"/>
+    </g>
+    <g id="small-cloud">
+      <path fill="#bbb" d="M0 32H8V24H24V8H40V0H64V8H80V24H96V16H112V24H128V40H120V48H8V40H0Z"/>
+      <path fill="url(#shade)" d="M8 32H24V40H104V32H120V40H112V48H16V40H8Z"/>
+    </g>
+  </defs>
+  <!-- Upper wisps occupy the taller mobile hero without stretching the artwork. -->
+  <use href="#small-cloud" x="44" y="52" opacity=".6"/>
+  <use href="#cloud" x="310" y="16" opacity=".55"/>
+  <use href="#small-cloud" x="690" y="94" opacity=".7"/>
+  <use href="#cloud" x="20" y="232"/>
+  <use href="#small-cloud" x="278" y="200" opacity=".7"/>
+  <use href="#cloud" x="450" y="256"/>
+  <use href="#small-cloud" x="730" y="224" opacity=".85"/>
+</svg>
