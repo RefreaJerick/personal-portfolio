@@ -127,10 +127,50 @@ function setupPage(main) {
         }
       }
     });
-    main.querySelectorAll(".band, .project-detail").forEach((section) => observer.observe(section));
+    main.querySelectorAll(".band:not(#workflow), .project-detail").forEach((section) => observer.observe(section));
+  }
+  let workflowObserver;
+  if ("IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    workflowObserver = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("in-view");
+          workflowObserver.unobserve(entry.target);
+        }
+      }
+    }, { rootMargin: "0px 0px -12% 0px" });
+    main.querySelectorAll("#workflow .steps li").forEach((card) => workflowObserver.observe(card));
+  }
+  const gallery = main.querySelector(".bento");
+  let galleryObserver;
+  let updateGallery;
+  if (gallery) {
+    const photos = gallery.querySelectorAll("figure");
+    if ("IntersectionObserver" in window) {
+      updateGallery = () => {
+        galleryObserver?.disconnect();
+        const margin = -Math.round(window.innerHeight * .4);
+        galleryObserver = new IntersectionObserver((entries) => {
+          for (const entry of entries) {
+            entry.target.classList.toggle("is-centered", entry.isIntersecting);
+          }
+        }, { rootMargin: `${margin}px 0px ${margin}px 0px` });
+        photos.forEach((photo) => galleryObserver.observe(photo));
+      };
+      updateGallery();
+      window.addEventListener("resize", updateGallery);
+    } else {
+      photos.forEach((photo) => photo.classList.add("is-centered"));
+    }
   }
   const stopContributions = window.initContributions(main);
-  return () => { observer?.disconnect(); stopContributions(); };
+  return () => {
+    observer?.disconnect();
+    workflowObserver?.disconnect();
+    galleryObserver?.disconnect();
+    if (updateGallery) window.removeEventListener("resize", updateGallery);
+    stopContributions();
+  };
 }
 
 let cleanupPage = setupPage(document.querySelector("main#main"));
