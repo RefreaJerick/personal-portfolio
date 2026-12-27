@@ -1872,6 +1872,11 @@ html[data-theme="dark"] .stack-logo-dark {
   transition: filter .35s ease;
 }
 
+#gallery .bento figure:nth-last-child(-n + 2) img,
+#gallery .bento figure:nth-last-child(-n + 2) video {
+  height: clamp(15rem, 30vw, 27rem);
+}
+
 .bento figure.is-centered img,
 .bento figure.is-centered video {
   filter: grayscale(0);
@@ -2177,9 +2182,30 @@ html[data-theme="dark"] .stack-logo-dark {
     aspect-ratio: 1;
   }
 
+  #gallery .bento figure:nth-last-child(-n + 2) img,
+  #gallery .bento figure:nth-last-child(-n + 2) video {
+    height: auto;
+  }
+
+  #gallery .bento figure.wide:nth-last-child(2) img,
+  #gallery .bento figure.wide:nth-last-child(2) video {
+    aspect-ratio: 1.5;
+  }
+
+  #gallery .bento figure:last-child img,
+  #gallery .bento figure:last-child video {
+    aspect-ratio: 1 / 1.3;
+  }
+
   .bento .wide img,
   .bento .wide video {
     aspect-ratio: 1.8;
+  }
+}
+
+@media (max-width: 43rem) {
+  #gallery {
+    padding-bottom: calc(2.4rem + 35svh);
   }
 }
 
