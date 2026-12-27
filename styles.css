@@ -27,14 +27,14 @@
 
 :root {
   color-scheme: light dark;
-  --hover-surface: light-dark(#e8e8e5, #343433);
+  --hover-surface: light-dark(#e8e8e5, #1d1d1d);
   --icon-filter: invert(0);
   --inverse-icon-filter: invert(1);
   --ink: light-dark(#191919, #f3f3f0);
   --muted: light-dark(#595959, #b9b9b6);
-  --line: light-dark(#d8d8d6, #494947);
-  --pale: light-dark(#f4f4f2, #272726);
-  --paper: light-dark(#fdfdfc, #191919);
+  --line: light-dark(#d8d8d6, #30302e);
+  --pale: light-dark(#f4f4f2, #151515);
+  --paper: light-dark(#fdfdfc, #0b0b0b);
   --mono: "Geist Mono", monospace;
   --pixel: "Geist Pixel", var(--mono);
   --ease: cubic-bezier(.2, .75, .25, 1);
