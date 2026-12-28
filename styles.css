@@ -774,7 +774,10 @@ body.menu-open {
   position: absolute;
   inset: auto 0 0;
   height: 180px;
-  background: url("assets/media/dither-clouds.svg") repeat-x left bottom / 900px 360px;
+  background-image: url("assets/media/dither-clouds-front.svg"), url("assets/media/dither-clouds-mid.svg"), url("assets/media/dither-clouds-back.svg");
+  background-repeat: repeat-x;
+  background-position: left bottom;
+  background-size: 900px 360px;
   opacity: .45;
   pointer-events: none;
   z-index: 0;
@@ -824,7 +827,19 @@ html[data-theme="dark"] .night-sky { display: block; opacity: .45; }
 
 @keyframes clouds-drift {
   to {
+    background-position-x: -3600px, -1800px, -900px;
+  }
+}
+
+@keyframes edge-drift {
+  to {
     background-position-x: -900px;
+  }
+}
+
+@keyframes clouds-drift-mobile {
+  to {
+    background-position-x: -1440px, -480px;
   }
 }
 
@@ -833,20 +848,20 @@ html[data-theme="dark"] .night-sky { display: block; opacity: .45; }
   .hero::before,
   .page-head::before,
   #workflow::before {
-    animation: clouds-drift 150s linear infinite;
+    animation: clouds-drift 480s linear infinite;
   }
 
   .hero::after,
   .page-head::after {
-    animation: clouds-drift 210s linear infinite reverse;
+    animation: edge-drift 210s linear infinite reverse;
   }
 }
 
 html[data-theme="dark"] .hero::before,
 html[data-theme="dark"] .page-head::before,
 html[data-theme="dark"] #workflow::before {
-  filter: brightness(1.6);
-  opacity: .18;
+  filter: brightness(.85);
+  opacity: .3;
 }
 
 html[data-theme="dark"] .hero::after,
@@ -1897,6 +1912,10 @@ html[data-theme="dark"] .stack-logo-dark {
   transition: filter .35s ease;
 }
 
+.bento video.video-bottom {
+  object-position: center bottom;
+}
+
 #gallery .bento figure:nth-last-child(-n + 2) img,
 #gallery .bento figure:nth-last-child(-n + 2) video {
   height: clamp(15rem, 30vw, 27rem);
@@ -2126,9 +2145,26 @@ html[data-theme="dark"] .stack-logo-dark {
   }
 
   .hero::before {
-    inset: auto 0 2rem;
-    height: 420px;
-    background-size: 900px 360px;
+    grid-area: 2 / 1 / 3 / -1;
+    inset: 0;
+    height: auto;
+    background-image: url("assets/media/dither-clouds-mobile-front.svg"), url("assets/media/dither-clouds-mobile-back.svg");
+    background-size: 480px 400px;
+    background-position: 0 bottom;
+    opacity: .6;
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 8%, #000 90%, transparent);
+    mask-image: linear-gradient(to bottom, transparent, #000 8%, #000 90%, transparent);
+  }
+
+  html[data-theme="dark"] .hero::before {
+    opacity: .3;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .hero::before {
+      animation-name: clouds-drift-mobile;
+      animation-duration: 540s;
+    }
   }
 
   .hero {
@@ -2140,6 +2176,10 @@ html[data-theme="dark"] .stack-logo-dark {
   .hero-bubble {
     grid-column: 1;
   }
+
+  .hero-copy { grid-row: 1; }
+  .portrait-frame { grid-row: 2; }
+  .hero-bubble { grid-row: 3; }
 
   .hero-bubble {
     max-width: none;

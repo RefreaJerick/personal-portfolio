@@ -144,8 +144,20 @@ function setupPage(main) {
   const gallery = main.querySelector(".bento");
   let galleryObserver;
   let updateGallery;
+  let syncGalleryVideos;
   if (gallery) {
     const photos = gallery.querySelectorAll("figure");
+    const videos = gallery.querySelectorAll("video");
+    syncGalleryVideos = () => {
+      videos.forEach((video) => {
+        if (video.closest("figure").classList.contains("is-centered") && !document.hidden) {
+          if (video.paused) video.play().catch(() => {});
+        } else {
+          video.pause();
+        }
+      });
+    };
+    document.addEventListener("visibilitychange", syncGalleryVideos);
     if ("IntersectionObserver" in window) {
       updateGallery = () => {
         galleryObserver?.disconnect();
@@ -154,6 +166,7 @@ function setupPage(main) {
           for (const entry of entries) {
             entry.target.classList.toggle("is-centered", entry.isIntersecting);
           }
+          syncGalleryVideos();
         }, { rootMargin: `${margin}px 0px ${margin}px 0px` });
         photos.forEach((photo) => galleryObserver.observe(photo));
       };
@@ -161,6 +174,7 @@ function setupPage(main) {
       window.addEventListener("resize", updateGallery);
     } else {
       photos.forEach((photo) => photo.classList.add("is-centered"));
+      syncGalleryVideos();
     }
   }
   const stopContributions = window.initContributions(main);
@@ -169,6 +183,10 @@ function setupPage(main) {
     workflowObserver?.disconnect();
     galleryObserver?.disconnect();
     if (updateGallery) window.removeEventListener("resize", updateGallery);
+    if (syncGalleryVideos) {
+      document.removeEventListener("visibilitychange", syncGalleryVideos);
+      gallery.querySelectorAll("video").forEach((video) => video.pause());
+    }
     stopContributions();
   };
 }
