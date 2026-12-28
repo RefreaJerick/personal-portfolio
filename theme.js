@@ -15,10 +15,7 @@
     document.documentElement.dataset.theme = dark ? "dark" : "light";
     if (toggle) {
       toggle.setAttribute("aria-pressed", String(dark));
-      toggle.setAttribute("aria-label", dark ? "Dark mode on" : "Dark mode off");
-      toggle.title = dark ? "Switch to light mode" : "Switch to dark mode";
-      toggle.querySelector("img").src = dark ? "assets/icons/sun.svg" : "assets/icons/moon.svg";
-      toggle.querySelector(".preference-state").textContent = dark ? "On" : "Off";
+      toggle.querySelector("img").src = dark ? "assets/icons/moon.svg" : "assets/icons/sun.svg";
     }
   }
 
