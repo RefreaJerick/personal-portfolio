@@ -264,6 +264,27 @@ function setupPage(main) {
       stackSections.forEach((section) => section.classList.add("is-centered"));
     }
   }
+  const colorTargets = main.querySelectorAll("#education .tile-icon, #certifications .certificate-grid, .academix-art");
+  let colorObserver;
+  let updateColorTargets;
+  if (colorTargets.length) {
+    if ("IntersectionObserver" in window) {
+      updateColorTargets = () => {
+        colorObserver?.disconnect();
+        const margin = -Math.round(window.innerHeight * .4);
+        colorObserver = new IntersectionObserver((entries) => {
+          for (const entry of entries) {
+            entry.target.classList.toggle("is-centered", entry.isIntersecting);
+          }
+        }, { rootMargin: `${margin}px 0px ${margin}px 0px` });
+        colorTargets.forEach((target) => colorObserver.observe(target));
+      };
+      updateColorTargets();
+      window.addEventListener("resize", updateColorTargets);
+    } else {
+      colorTargets.forEach((target) => target.classList.add("is-centered"));
+    }
+  }
   const stopContributions = window.initContributions(main);
   return () => {
     if (projectStrip && projectProgress) {
@@ -285,6 +306,8 @@ function setupPage(main) {
     }
     stackObserver?.disconnect();
     if (updateStackSections) window.removeEventListener("resize", updateStackSections);
+    colorObserver?.disconnect();
+    if (updateColorTargets) window.removeEventListener("resize", updateColorTargets);
     if (syncGalleryVideos) {
       document.removeEventListener("visibilitychange", syncGalleryVideos);
       gallery.querySelectorAll("video").forEach((video) => video.pause());

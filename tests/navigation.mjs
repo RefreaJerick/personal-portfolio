@@ -81,9 +81,53 @@ try {
       assert.equal(await evaluate("document.querySelector('.hero-cta')?.getAttribute('href')"), 'assets/resume.pdf', 'resume link destination');
       assert.equal(await evaluate("document.querySelector('.hero-cta .icon')?.getAttribute('src')"), 'assets/icons/arrow-up-right.svg', 'resume link arrow icon');
       assert.equal(await evaluate("document.querySelector('.hero .eyebrow')"), null, 'hero role removed');
+
+      await command('Emulation.setDeviceMetricsOverride', { width: 1200, height: 850, mobile: false, deviceScaleFactor: 1 });
+      await evaluate("document.querySelector('#education .tile-icon').scrollIntoView({ block: 'center', behavior: 'instant' })");
+      await until("document.querySelector('#education .tile-icon').classList.contains('is-centered')");
+      await until("getComputedStyle(document.querySelector('#education .tile-icon img')).filter === 'none'");
+      await evaluate("document.querySelector('#projects .academix-art').scrollIntoView({ block: 'center', behavior: 'instant' })");
+      await until("getComputedStyle(document.querySelector('#education .tile-icon img')).filter === 'grayscale(1)'");
+
+      await command('Emulation.setDeviceMetricsOverride', { width: 375, height: 850, mobile: true, deviceScaleFactor: 1 });
+      await command('Emulation.setTouchEmulationEnabled', { enabled: true });
+      await until("matchMedia('(hover: none)').matches");
+      await evaluate("document.querySelector('#projects .academix-art').scrollIntoView({ block: 'center', behavior: 'instant' })");
+      await until("getComputedStyle(document.querySelector('#projects .academix-art > img')).filter === 'brightness(0.72)'");
+      await evaluate("document.querySelector('#certifications .certificate-grid').scrollIntoView({ block: 'center', behavior: 'instant' })");
+      await until("[...document.querySelectorAll('#certifications .certificate-preview img')].every(image => getComputedStyle(image).filter === 'none')");
+      await evaluate("document.querySelector('#education .tile-icon').scrollIntoView({ block: 'center', behavior: 'instant' })");
+      await until("getComputedStyle(document.querySelector('#education .tile-icon img')).filter === 'none'");
+      await until("[...document.querySelectorAll('#certifications .certificate-preview img')].every(image => getComputedStyle(image).filter === 'grayscale(1)')");
+      await command('Emulation.setTouchEmulationEnabled', { enabled: false });
+      await command('Emulation.setDeviceMetricsOverride', { width: 1200, height: 850, mobile: false, deviceScaleFactor: 1 });
+      await until("matchMedia('(hover: hover)').matches");
+      await evaluate("document.querySelector('#certifications .certificate-preview').scrollIntoView({ block: 'center', behavior: 'instant' })");
+      const certificatePoint = await evaluate("(() => { const rect = document.querySelector('#certifications .certificate-preview').getBoundingClientRect(); return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }; })()");
+      await command('Input.dispatchMouseEvent', { type: 'mouseMoved', ...certificatePoint });
+      await until("getComputedStyle(document.querySelector('#certifications .certificate-preview img')).filter === 'none'");
+      await command('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 0, y: 0 });
+      await until("getComputedStyle(document.querySelector('#certifications .certificate-preview img')).filter === 'grayscale(1)'");
+      await evaluate("document.querySelector('#projects .academix-art').scrollIntoView({ block: 'center', behavior: 'instant' })");
+      const projectPoint = await evaluate("(() => { const rect = document.querySelector('#projects .academix-art').getBoundingClientRect(); return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }; })()");
+      await command('Input.dispatchMouseEvent', { type: 'mouseMoved', ...projectPoint });
+      await until("getComputedStyle(document.querySelector('#projects .academix-art > img')).filter === 'brightness(0.72)'");
+      await command('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 0, y: 0 });
+      console.log('Centered school, grouped certificates, and project color states passed');
     }
     if (page === 'academix.html') {
       assert.ok(await evaluate("!!document.querySelector('#site-nav a[href=\"projects.html\"][aria-current=\"page\"]')"), 'direct project load selects Projects');
+    }
+    if (page === 'projects.html') {
+      await command('Emulation.setDeviceMetricsOverride', { width: 375, height: 850, mobile: true, deviceScaleFactor: 1 });
+      await command('Emulation.setTouchEmulationEnabled', { enabled: true });
+      await evaluate("document.querySelector('.project-detail .academix-art').scrollIntoView({ block: 'center', behavior: 'instant' })");
+      await until("getComputedStyle(document.querySelector('.project-detail .academix-art > img')).filter === 'brightness(0.72)'");
+      await command('Emulation.setTouchEmulationEnabled', { enabled: false });
+      await command('Emulation.setDeviceMetricsOverride', { width: 1200, height: 850, mobile: false, deviceScaleFactor: 1 });
+      await command('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+      await evaluate("document.querySelector('.project-detail').focus()");
+      await until("document.querySelector('.project-detail').matches(':focus-visible') && getComputedStyle(document.querySelector('.project-detail .academix-art > img')).filter === 'brightness(0.72)'");
     }
     if (page === 'tech-stack.html') {
       await until("[...document.querySelectorAll('.stack-tile img')].every((image) => image.complete)");
@@ -144,9 +188,12 @@ try {
         }
         if (width >= 1200) {
           assert.ok(await evaluate("(()=>{const r=document.querySelector('.site-header').getBoundingClientRect();return r.left>0 && r.top>0 && r.bottom<innerHeight})()"), `${page} floating sidebar`);
-          const shellGeometry = await evaluate("(()=>{const root=document.documentElement;const previous=root.dataset.sidebar;const positions=[];for(const state of ['expanded','collapsed']){root.dataset.sidebar=state;const sidebar=document.querySelector('.site-header').getBoundingClientRect();const content=document.querySelector('main.wrap').getBoundingClientRect();positions.push({state,left:sidebar.left,right:sidebar.right,mainLeft:content.left,mainRight:content.right,viewport:root.clientWidth});}root.dataset.sidebar=previous;return positions})()");
+          const shellGeometry = await evaluate("(()=>{const root=document.documentElement;const previous=root.dataset.sidebar;const positions=[];for(const state of ['expanded','collapsed']){root.dataset.sidebar=state;const sidebar=document.querySelector('.site-header').getBoundingClientRect();const content=document.querySelector('main.wrap').getBoundingClientRect();positions.push({state,left:sidebar.left,right:sidebar.right,mainLeft:content.left,mainRight:content.right,mainWidth:content.width,viewport:root.clientWidth});}root.dataset.sidebar=previous;return positions})()");
           assert.ok(shellGeometry.every(({left,right,mainLeft,mainRight,viewport}) => Math.abs(left-16)<2 && mainLeft>right && mainRight<=viewport), `${page} ${width} sidebar at left edge without covering content ${JSON.stringify(shellGeometry)}`);
+          assert.ok(Math.abs(shellGeometry[0].mainWidth - shellGeometry[1].mainWidth) < 1 && Math.abs((shellGeometry[1].mainLeft + shellGeometry[1].mainRight) / 2 - (shellGeometry[1].viewport + shellGeometry[1].right + shellGeometry[1].left) / 2) < 1, `${page} ${width} collapsed main keeps its width and centers beside the sidebar ${JSON.stringify(shellGeometry)}`);
           if (page === 'index.html') {
+            const bubbleGeometry = await evaluate("(()=>{const root=document.documentElement;const previous=root.dataset.sidebar;const sizes=['expanded','collapsed'].map(state=>{root.dataset.sidebar=state;const bubble=document.querySelector('.hero-bubble');return {width:bubble.getBoundingClientRect().width,fontSize:getComputedStyle(bubble.querySelector('.intro')).fontSize}});root.dataset.sidebar=previous;return sizes})()");
+            assert.ok(Math.abs(bubbleGeometry[0].width - bubbleGeometry[1].width) < 1 && bubbleGeometry[0].fontSize === bubbleGeometry[1].fontSize, `hero bubble keeps its size when sidebar collapses ${JSON.stringify(bubbleGeometry)}`);
             assert.ok(await evaluate("Math.abs(document.querySelector('.portrait-frame').getBoundingClientRect().bottom - document.querySelector('.hero').getBoundingClientRect().bottom) < 1"), 'hero portrait reaches the bottom of its section');
             assert.ok(await evaluate("document.querySelector('.display-name').getBoundingClientRect().width > document.querySelector('.portrait-frame').getBoundingClientRect().width"), 'hero name has more width than portrait');
             assert.ok(await evaluate("document.querySelector('.hero-cta').getBoundingClientRect().bottom < document.querySelector('.hero').getBoundingClientRect().bottom - 47"), 'hero copy sits above the bottom edge');
