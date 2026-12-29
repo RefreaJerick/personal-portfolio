@@ -71,6 +71,12 @@ try {
     await open(page);
     assert.equal(await evaluate("document.querySelectorAll('.site-header .sidebar-socials a').length"), 4, `${page} social links`);
     assert.equal(await evaluate("document.querySelectorAll('.hero-actions, .desktop-study').length"), 0, `${page} old hero elements`);
+    if (['projects.html', 'tech-stack.html', 'archive.html'].includes(page)) {
+      assert.ok(await evaluate("document.querySelector('.page-head > .page-back')?.getAttribute('href') === 'index.html'"), `${page} links back to Overview`);
+    }
+    if (page === 'academix.html') {
+      assert.ok(await evaluate("document.querySelector('.page-head > .project-back')?.getAttribute('href') === 'projects.html' && !document.querySelector('.page-head > .page-back')"), 'project detail keeps All projects as its only back link');
+    }
     if (page === 'index.html') {
       assert.equal(await evaluate("document.querySelectorAll('.portrait-placeholder').length"), 0, 'portrait placeholder removed');
       assert.equal(await evaluate("document.querySelector('.display-name')?.innerText"), 'Jerick\nRefrea.', 'hero name stays on two lines');
@@ -113,6 +119,14 @@ try {
       await command('Input.dispatchMouseEvent', { type: 'mouseMoved', ...projectPoint });
       await until("getComputedStyle(document.querySelector('#projects .academix-art > img')).filter === 'brightness(0.72)'");
       await command('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 0, y: 0 });
+      await command('Emulation.setDeviceMetricsOverride', { width: 375, height: 850, mobile: false, deviceScaleFactor: 1 });
+      await until("!document.querySelector('.menu-toggle').hidden");
+      await evaluate("document.documentElement.dataset.theme = 'light'; document.querySelector('.menu-toggle').click()");
+      assert.ok(await evaluate("(() => { const style = getComputedStyle(document.querySelector('#mobile-menu nav a[aria-current]')); return style.backgroundColor === 'rgb(25, 25, 25)' && style.color === 'rgb(253, 253, 252)'; })()"), 'current mobile menu link is dark in light mode');
+      await evaluate("document.documentElement.dataset.theme = 'dark'");
+      assert.ok(await evaluate("(() => { const style = getComputedStyle(document.querySelector('#mobile-menu nav a[aria-current]')); return style.backgroundColor === 'rgb(243, 243, 240)' && style.color === 'rgb(11, 11, 11)'; })()"), 'current mobile menu link is light in dark mode');
+      await evaluate("document.querySelector('.mobile-close').click(); document.documentElement.dataset.theme = 'light'");
+      await command('Emulation.setDeviceMetricsOverride', { width: 1200, height: 850, mobile: false, deviceScaleFactor: 1 });
       console.log('Centered school, grouped certificates, and project color states passed');
     }
     if (page === 'academix.html') {

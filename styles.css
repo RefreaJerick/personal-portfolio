@@ -68,6 +68,7 @@ html[data-theme="dark"] {
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 1rem;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
@@ -470,6 +471,12 @@ body.menu-open {
   color: var(--ink);
   background: transparent;
   overflow-wrap: anywhere;
+}
+
+#mobile-menu nav a[aria-current] {
+  color: var(--paper);
+  background: var(--ink);
+  border-radius: 3px;
 }
 
 #mobile-menu .sidebar-footer {
@@ -1866,12 +1873,15 @@ dd {
   padding-block: clamp(2.5rem, 6vw, 5.5rem);
 }
 
+.page-back,
 .project-back {
   width: fit-content;
   margin-bottom: clamp(2rem, 5vw, 4rem);
 }
 
+.page-back .icon,
 .project-back .icon { transform: rotate(180deg); }
+.page-back:hover .icon,
 .project-back:hover .icon { transform: rotate(180deg) translateX(3px); }
 
 .project-hero > .meta {
