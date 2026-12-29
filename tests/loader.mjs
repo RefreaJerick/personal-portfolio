@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import vm from 'node:vm';
 
 const script = await readFile(new URL('../loader.js', import.meta.url), 'utf8');
-const pages = ['index.html', 'projects.html', 'tech-stack.html', 'archive.html'];
+const pages = ['index.html', 'projects.html', 'academix.html', 'tech-stack.html', 'archive.html'];
 
 function runLoader({ seen = false, blockedStorage = false, reducedMotion = false } = {}) {
   const values = new Map(seen ? [['portfolio-first-visit-loaded', '1']] : []);

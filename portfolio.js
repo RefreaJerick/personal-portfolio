@@ -110,11 +110,69 @@ function setupPage(main) {
         image.alt = preview.querySelector("img").alt;
         viewer.querySelector(".viewer-image").replaceChildren(image);
         viewer.querySelector("#viewer-title").textContent = preview.closest("article").querySelector("h3").textContent;
-        viewer.querySelector(".original-image").href = preview.href;
         preview.focus({ preventScroll: true });
         viewer.showModal();
       });
     }
+  }
+  const projectGallery = main.querySelector("#system-gallery");
+  const projectViewer = main.querySelector("#project-image-viewer");
+  const projectStrip = projectGallery?.querySelector(".system-gallery-grid");
+  const projectProgress = projectGallery?.querySelector(".gallery-progress");
+  const projectControls = projectGallery?.querySelector(".gallery-controls");
+  const updateProjectProgress = () => {
+    if (!projectStrip || !projectProgress) return;
+    const maxScroll = projectStrip.scrollWidth - projectStrip.clientWidth;
+    const fraction = maxScroll > 0 ? projectStrip.scrollLeft / maxScroll : 1;
+    const value = Math.round(Math.max(0, Math.min(1, fraction)) * 100);
+    projectProgress.setAttribute("aria-valuenow", value);
+    projectProgress.querySelector("span").style.width = `${value}%`;
+    if (projectControls) {
+      projectControls.querySelector(".gallery-prev").disabled = projectStrip.scrollLeft <= 1;
+      projectControls.querySelector(".gallery-next").disabled = projectStrip.scrollLeft >= maxScroll - 1;
+    }
+    const figures = projectStrip.querySelectorAll("figure");
+    const twoRows = window.matchMedia("(max-width: 43rem)").matches;
+    const midpoint = projectStrip.getBoundingClientRect().left + projectStrip.clientWidth / 2;
+    for (let index = 0; index < figures.length; index += 2) {
+      const column = figures[index].getBoundingClientRect();
+      const colored = twoRows && (column.left + column.width / 2 <= midpoint || (index + 2 >= figures.length && value === 100));
+      figures[index].classList.toggle("is-past-midpoint", colored);
+      figures[index + 1]?.classList.toggle("is-past-midpoint", colored);
+    }
+  };
+  const moveProjectGallery = (event) => {
+    const figure = projectStrip?.querySelector("figure");
+    if (!figure) return;
+    const direction = event.target.closest(".gallery-next") ? 1 : -1;
+    const step = figure.getBoundingClientRect().width + parseFloat(getComputedStyle(projectStrip).columnGap);
+    projectStrip.scrollBy({ left: direction * step, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  };
+  if (projectStrip && projectProgress) {
+    projectStrip.addEventListener("scroll", updateProjectProgress);
+    window.addEventListener("resize", updateProjectProgress);
+    projectControls?.addEventListener("click", moveProjectGallery);
+    updateProjectProgress();
+  }
+  let projectPreview;
+  const openProjectImage = (event) => {
+    const preview = event.target.closest(".gallery-preview");
+    if (!preview || !projectGallery.contains(preview) || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    event.preventDefault();
+    projectPreview = preview;
+    const image = new Image();
+    image.src = preview.href;
+    image.alt = preview.querySelector("img").alt;
+    projectViewer.querySelector(".viewer-image").replaceChildren(image);
+    projectViewer.querySelector("#project-viewer-title").textContent = preview.closest("figure").querySelector("figcaption").textContent;
+    projectViewer.showModal();
+  };
+  const restoreProjectFocus = () => {
+    if (projectPreview?.isConnected) projectPreview.focus({ preventScroll: true });
+  };
+  if (projectGallery && projectViewer && typeof projectViewer.showModal === "function") {
+    projectGallery.addEventListener("click", openProjectImage);
+    projectViewer.addEventListener("close", restoreProjectFocus);
   }
 
   let observer;
@@ -144,10 +202,18 @@ function setupPage(main) {
   const gallery = main.querySelector(".bento");
   let galleryObserver;
   let updateGallery;
+  let updateLastGalleryPhoto;
   let syncGalleryVideos;
   if (gallery) {
     const photos = gallery.querySelectorAll("figure");
     const videos = gallery.querySelectorAll("video");
+    updateLastGalleryPhoto = () => {
+      const atPageEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+      photos[photos.length - 1]?.classList.toggle("is-at-page-end", atPageEnd);
+    };
+    window.addEventListener("scroll", updateLastGalleryPhoto, { passive: true });
+    window.addEventListener("resize", updateLastGalleryPhoto);
+    updateLastGalleryPhoto();
     syncGalleryVideos = () => {
       videos.forEach((video) => {
         if (video.closest("figure").classList.contains("is-centered") && !document.hidden) {
@@ -177,12 +243,48 @@ function setupPage(main) {
       syncGalleryVideos();
     }
   }
+  const stackSections = main.querySelectorAll(".stack-section");
+  let stackObserver;
+  let updateStackSections;
+  if (stackSections.length) {
+    if ("IntersectionObserver" in window) {
+      updateStackSections = () => {
+        stackObserver?.disconnect();
+        const margin = -Math.round(window.innerHeight * .4);
+        stackObserver = new IntersectionObserver((entries) => {
+          for (const entry of entries) {
+            entry.target.classList.toggle("is-centered", entry.isIntersecting);
+          }
+        }, { rootMargin: `${margin}px 0px ${margin}px 0px` });
+        stackSections.forEach((section) => stackObserver.observe(section));
+      };
+      updateStackSections();
+      window.addEventListener("resize", updateStackSections);
+    } else {
+      stackSections.forEach((section) => section.classList.add("is-centered"));
+    }
+  }
   const stopContributions = window.initContributions(main);
   return () => {
+    if (projectStrip && projectProgress) {
+      projectStrip.removeEventListener("scroll", updateProjectProgress);
+      window.removeEventListener("resize", updateProjectProgress);
+      projectControls?.removeEventListener("click", moveProjectGallery);
+    }
+    if (projectGallery && projectViewer) {
+      projectGallery.removeEventListener("click", openProjectImage);
+      projectViewer.removeEventListener("close", restoreProjectFocus);
+    }
     observer?.disconnect();
     workflowObserver?.disconnect();
     galleryObserver?.disconnect();
     if (updateGallery) window.removeEventListener("resize", updateGallery);
+    if (updateLastGalleryPhoto) {
+      window.removeEventListener("scroll", updateLastGalleryPhoto);
+      window.removeEventListener("resize", updateLastGalleryPhoto);
+    }
+    stackObserver?.disconnect();
+    if (updateStackSections) window.removeEventListener("resize", updateStackSections);
     if (syncGalleryVideos) {
       document.removeEventListener("visibilitychange", syncGalleryVideos);
       gallery.querySelectorAll("video").forEach((video) => video.pause());
@@ -193,7 +295,7 @@ function setupPage(main) {
 
 let cleanupPage = setupPage(document.querySelector("main#main"));
 
-const portfolioPages = new Set(["index.html", "projects.html", "tech-stack.html", "archive.html"]);
+const portfolioPages = new Set(["index.html", "projects.html", "academix.html", "tech-stack.html", "archive.html"]);
 let navigationRequest;
 let mountedRoute = location.pathname + location.search;
 
@@ -233,7 +335,7 @@ async function navigate(href, { historyMode = "push", scrollY = 0 } = {}) {
     document.title = page.title;
     document.querySelector('meta[name="description"]').content = page.querySelector('meta[name="description"]')?.content || "";
     for (const link of navigation.querySelectorAll(":scope > a")) {
-      if (new URL(link.href).pathname === new URL(route.page, document.baseURI).pathname) link.setAttribute("aria-current", "page");
+      if (new URL(link.href).pathname === new URL(route.page === "academix.html" ? "projects.html" : route.page, document.baseURI).pathname) link.setAttribute("aria-current", "page");
       else link.removeAttribute("aria-current");
     }
     cleanupPage = setupPage(nextMain);

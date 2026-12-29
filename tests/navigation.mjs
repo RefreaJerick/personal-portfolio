@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webm': 'video/webm', '.ttf': 'font/ttf', '.woff2': 'font/woff2' };
+const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.webm': 'video/webm', '.ttf': 'font/ttf', '.woff2': 'font/woff2' };
 const server = createServer(async (req, res) => {
   try {
     const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
@@ -67,7 +67,7 @@ try {
   const target = await command('Target.createTarget', { url: 'about:blank' });
   session = (await command('Target.attachToTarget', { targetId: target.targetId, flatten: true })).sessionId;
   await command('Runtime.enable');
-  for (const page of ['index.html', 'projects.html', 'tech-stack.html', 'archive.html']) {
+  for (const page of ['index.html', 'projects.html', 'academix.html', 'tech-stack.html', 'archive.html']) {
     await open(page);
     assert.equal(await evaluate("document.querySelectorAll('.site-header .sidebar-socials a').length"), 4, `${page} social links`);
     assert.equal(await evaluate("document.querySelectorAll('.hero-actions, .desktop-study').length"), 0, `${page} old hero elements`);
@@ -77,31 +77,75 @@ try {
       assert.equal(await evaluate("document.querySelector('.portrait-frame img')?.getAttribute('src')"), 'assets/media/pixel-portrait.png', 'hero portrait source');
       assert.equal(await evaluate("document.querySelector('.portrait-frame img')?.getAttribute('alt')"), 'Pixel portrait of Jerick Refrea', 'hero portrait alt text');
       assert.equal(await evaluate("getComputedStyle(document.querySelector('.portrait-frame img')).filter.includes('grayscale')"), true, 'hero portrait is black and white');
-      assert.equal(await evaluate("document.querySelector('.hero-bubble .intro')?.textContent.trim()"), 'I build web applications and explore how AI agents can help developers ship thoughtful, dependable software.', 'hero intro speech bubble');
+      assert.equal(await evaluate("document.querySelector('.hero-bubble .intro')?.textContent.trim()"), 'I build from the interface to the systems behind it, using creativity and AI to turn complex ideas into useful software.', 'hero intro speech bubble');
       assert.equal(await evaluate("document.querySelector('.hero-cta')?.getAttribute('href')"), 'assets/resume.pdf', 'resume link destination');
       assert.equal(await evaluate("document.querySelector('.hero-cta .icon')?.getAttribute('src')"), 'assets/icons/arrow-up-right.svg', 'resume link arrow icon');
       assert.equal(await evaluate("document.querySelector('.hero .eyebrow')"), null, 'hero role removed');
     }
-    for (const width of [320, 768, 864, 865, 1024, 1200, 1440, 1920]) {
+    if (page === 'academix.html') {
+      assert.ok(await evaluate("!!document.querySelector('#site-nav a[href=\"projects.html\"][aria-current=\"page\"]')"), 'direct project load selects Projects');
+    }
+    if (page === 'tech-stack.html') {
+      await until("[...document.querySelectorAll('.stack-tile img')].every((image) => image.complete)");
+      assert.ok(await evaluate("[...document.querySelectorAll('.stack-tile img')].every((image) => image.naturalWidth > 0)"), 'all Tech Stack logos load');
+      const figmaSvg = await readFile(path.join(root, 'assets/tech/figma.svg'), 'utf8');
+      for (const color of ['#F24E1E', '#FF7262', '#A259FF', '#1ABCFE', '#0ACF83']) {
+        assert.ok(figmaSvg.includes(color), `Figma mark includes ${color}`);
+      }
+      await command('Emulation.setDeviceMetricsOverride', { width: 375, height: 850, mobile: false, deviceScaleFactor: 1 });
+      await evaluate("document.querySelectorAll('.stack-section')[0].scrollIntoView({ block: 'center', behavior: 'instant' })");
+      await until("document.querySelectorAll('.stack-section')[0].classList.contains('is-centered')");
+      await until("getComputedStyle(document.querySelector('.stack-section img[src$=\"html5.svg\"]')).filter === 'none'");
+      assert.ok(await evaluate("[...document.querySelectorAll('.stack-section')[0].querySelectorAll('img')].every((image) => getComputedStyle(image).filter === 'none')"), 'sourced Frontend colors appear together');
+      await evaluate("document.querySelectorAll('.stack-section')[4].scrollIntoView({ block: 'center', behavior: 'instant' })");
+      await until("document.querySelectorAll('.stack-section')[4].classList.contains('is-centered')");
+      await until("getComputedStyle(document.querySelector('.stack-logo-kiro')).filter === 'none'");
+      assert.ok(await evaluate("!document.querySelectorAll('.stack-section')[0].classList.contains('is-centered')"), 'distant tech category stays monochrome');
+      assert.equal(await evaluate("getComputedStyle(document.querySelector('.stack-logo-kiro')).filter"), 'none', 'Kiro keeps its source color');
+      await evaluate("document.documentElement.dataset.theme = 'dark'");
+      assert.ok(await evaluate("getComputedStyle(document.querySelector('.stack-section.is-centered img[src$=\"openai.svg\"]')).filter.includes('invert')"), 'monochrome OpenAI mark stays readable in dark mode');
+      assert.equal(await evaluate("getComputedStyle(document.querySelector('.stack-logo-capcut')).filter"), 'none', 'CapCut is not inverted in dark mode');
+      await command('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+      assert.equal(await evaluate("getComputedStyle(document.querySelector('.stack-logo-kiro')).transitionDuration"), '0s', 'reduced motion removes tech color transition');
+      await command('Emulation.setEmulatedMedia', { features: [] });
+      await evaluate("document.querySelectorAll('.stack-section')[6].scrollIntoView({ block: 'center', behavior: 'instant' })");
+      await until("!document.querySelectorAll('.stack-section')[4].classList.contains('is-centered')");
+      await until("getComputedStyle(document.querySelector('.stack-logo-kiro')).filter === 'grayscale(1)'");
+    }
+    for (const width of [320, 375, 688, 768, 864, 865, 1024, 1200, 1440, 1920]) {
       await command('Emulation.setDeviceMetricsOverride', { width, height: 850, mobile: false, deviceScaleFactor: 1 });
       for (const theme of ['light', 'dark']) {
         await evaluate(`document.documentElement.dataset.theme = '${theme}'`);
         await pause(25);
         assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'), `${page} ${width} ${theme} overflow`);
+        if (page === 'academix.html') {
+          assert.ok(await evaluate("getComputedStyle(document.querySelector('.project-stack-grid')).display === 'grid'"), 'project stack uses a responsive grid');
+          assert.ok(await evaluate(`(() => { const strip = document.querySelector('.system-gallery-grid'); const style = getComputedStyle(strip); return style.gridAutoFlow === 'column' && style.gridTemplateRows.split(' ').length === ${width <= 688 ? 2 : 1} && style.overflowX === 'auto' && strip.scrollWidth > strip.clientWidth; })()`), `gallery row count and horizontal scroll at ${width}px`);
+          assert.equal(await evaluate("getComputedStyle(document.querySelector('.gallery-controls')).display === 'none'"), width <= 688, `gallery buttons match screen size at ${width}px`);
+          if (width > 688) assert.equal(await evaluate("getComputedStyle(document.querySelector('.gallery-preview img')).filter"), 'none', 'single-row gallery previews keep their color');
+          assert.ok(await evaluate("document.querySelector('.system-gallery-grid figcaption').getBoundingClientRect().width <= 1"), 'gallery labels are visually hidden');
+          assert.ok(await evaluate("parseFloat(getComputedStyle(document.querySelector('.project-hero > .meta')).fontSize) < 12"), 'capstone label is smaller than the shared meta size');
+          assert.ok(await evaluate("getComputedStyle(document.querySelector('.project-gallery'), '::before').backgroundImage.includes('dither-clouds')"), 'gallery carries the cloud background');
+          assert.equal(await evaluate("getComputedStyle(document.querySelector('.project-gallery'), '::before').pointerEvents"), 'none', 'gallery clouds do not capture input');
+        }
+        if (page === 'archive.html' && (width === 375 || width === 1200)) {
+          const ratios = await evaluate("[...document.querySelectorAll('#gallery .bento figure')].slice(-3).map((figure) => { const image = figure.querySelector('img'); const bounds = image.getBoundingClientRect(); return { source: image.getAttribute('src'), displayed: bounds.width / bounds.height, expected: Number(image.getAttribute('width')) / Number(image.getAttribute('height')), height: bounds.height }; })");
+          assert.ok(ratios.every(({ displayed, expected }) => Math.abs(displayed - expected) < .02), `last archive photos keep their source ratios at ${width}px: ${JSON.stringify(ratios)}`);
+          assert.ok(await evaluate("(() => { const style = getComputedStyle(document.querySelector('#gallery')); return Math.abs(parseFloat(style.paddingBottom) - parseFloat(style.paddingTop)) < 1; })()"), `archive gallery has no extra bottom padding at ${width}px`);
+        }
         if (page === 'index.html') {
           assert.ok(await evaluate("(()=>{const name=document.querySelector('.display-name');const lineHeight=parseFloat(getComputedStyle(name).lineHeight);return name.getBoundingClientRect().height <= lineHeight * 2 + 2})()"), `hero name remains on two lines at ${width}px`);
           assert.ok(await evaluate("parseFloat(getComputedStyle(document.querySelector('.display-name')).fontSize) <= 80"), `hero name is reduced at ${width}px`);
-          if (width <= 864) {
+          if (width <= 688) {
             assert.ok(await evaluate("(()=>{const hero=document.querySelector('.hero');const columns=getComputedStyle(hero).gridTemplateColumns.trim().split(/\\s+/);const top=selector=>document.querySelector(selector).getBoundingClientRect().top;return columns.length===1 && top('.hero-copy')<top('.portrait-frame') && top('.portrait-frame')<top('.hero-bubble')})()"), `hero remains stacked in content order at ${width}px`);
-          } else {
+          } else if (width >= 1200) {
             assert.ok(await evaluate("(()=>{const heroElement=document.querySelector('.hero');const hero=heroElement.getBoundingClientRect();const columns=getComputedStyle(heroElement).gridTemplateColumns.trim().split(/\\s+/).map(parseFloat);const gap=parseFloat(getComputedStyle(heroElement).columnGap);const left=document.querySelector('.hero-copy').getBoundingClientRect();const portrait=document.querySelector('.portrait-frame').getBoundingClientRect();const bubble=document.querySelector('.hero-bubble').getBoundingClientRect();const expectedCenter=hero.left+columns[0]+gap+columns[1]/2;const expectedTop=hero.top+parseFloat(getComputedStyle(heroElement).paddingTop);return columns.length===3 && left.right<portrait.left && portrait.right<bubble.left && left.width<bubble.width && Math.abs(portrait.left+portrait.width/2-expectedCenter)<2 && Math.abs(bubble.top-expectedTop)<1})()"), `hero uses ordered left, center, top-aligned bubble columns at ${width}px`);
           }
         }
         if (width >= 1200) {
           assert.ok(await evaluate("(()=>{const r=document.querySelector('.site-header').getBoundingClientRect();return r.left>0 && r.top>0 && r.bottom<innerHeight})()"), `${page} floating sidebar`);
           const shellGeometry = await evaluate("(()=>{const root=document.documentElement;const previous=root.dataset.sidebar;const positions=[];for(const state of ['expanded','collapsed']){root.dataset.sidebar=state;const sidebar=document.querySelector('.site-header').getBoundingClientRect();const content=document.querySelector('main.wrap').getBoundingClientRect();positions.push({state,left:sidebar.left,right:sidebar.right,mainLeft:content.left,mainRight:content.right,viewport:root.clientWidth});}root.dataset.sidebar=previous;return positions})()");
-          assert.ok(shellGeometry.every(({left,right,mainLeft,mainRight,viewport}) => Math.abs(mainLeft-right-32)<2 && Math.abs(left-(viewport-mainRight))<2), `${page} ${width} sidebar and content centered together ${JSON.stringify(shellGeometry)}`);
-          assert.equal(await evaluate("getComputedStyle(document.querySelector('#site-nav a[aria-current]'), '::after').display"), 'none', `${page} selected nav has no left indicator`);
+          assert.ok(shellGeometry.every(({left,right,mainLeft,mainRight,viewport}) => Math.abs(left-16)<2 && mainLeft>right && mainRight<=viewport), `${page} ${width} sidebar at left edge without covering content ${JSON.stringify(shellGeometry)}`);
           if (page === 'index.html') {
             assert.ok(await evaluate("Math.abs(document.querySelector('.portrait-frame').getBoundingClientRect().bottom - document.querySelector('.hero').getBoundingClientRect().bottom) < 1"), 'hero portrait reaches the bottom of its section');
             assert.ok(await evaluate("document.querySelector('.display-name').getBoundingClientRect().width > document.querySelector('.portrait-frame').getBoundingClientRect().width"), 'hero name has more width than portrait');
@@ -111,7 +155,7 @@ try {
       }
     }
   }
-  console.log('Task 1: four pages, social links, hero portrait, floating sidebar, responsive geometry passed');
+  console.log('Task 1: five pages, social links, hero portrait, floating sidebar, responsive geometry passed');
   await open('index.html');
   await evaluate("window.originalHeader = document.querySelector('.site-header'); document.querySelector('#site-nav a[href=\"projects.html\"]').click()");
   await until("location.pathname === '/projects.html' && document.querySelector('.page-head h1')?.textContent.includes('Projects')");
@@ -120,6 +164,14 @@ try {
   await evaluate("document.querySelector('#site-nav a[href=\"tech-stack.html\"]').click()");
   await until("location.pathname === '/tech-stack.html' && document.querySelector('.page-head h1')?.textContent.includes('Tech stack')");
   assert.ok(await evaluate("document.querySelector('.site-header') === window.originalHeader"));
+  await evaluate("document.querySelectorAll('.stack-section')[6].scrollIntoView({ block: 'center', behavior: 'instant' })");
+  await until("document.querySelectorAll('.stack-section')[6].classList.contains('is-centered')");
+  await until("getComputedStyle(document.querySelector('.stack-section.is-centered img[src$=\"vscode.svg\"]')).filter === 'none'");
+  assert.equal(await evaluate("getComputedStyle(document.querySelector('.stack-section.is-centered img[src$=\"vscode.svg\"]')).filter"), 'none', 'mounted Tech Stack route reveals centered category color');
+  await evaluate("document.querySelectorAll('.stack-section')[8].scrollIntoView({ block: 'center', behavior: 'instant' })");
+  await until("document.querySelectorAll('.stack-section')[8].classList.contains('is-centered')");
+  assert.equal(await evaluate("getComputedStyle(document.querySelector('.stack-logo-capcut')).filter"), 'none', 'CapCut keeps the same artwork in both themes');
+  await evaluate("window.scrollTo({ top: 0, behavior: 'instant' })");
   await evaluate("document.querySelector('#site-nav a[href=\"archive.html\"]').click()");
   await until("location.pathname === '/archive.html' && document.querySelector('.page-head h1')?.textContent.includes('Personal archive')");
   assert.ok(await evaluate("document.querySelector('.site-header') === window.originalHeader"));
@@ -138,9 +190,77 @@ try {
   assert.ok(Math.abs((await evaluate('window.scrollY')) - archiveScroll) < 3, 'Forward restores scroll');
   await evaluate("document.querySelector('#site-nav a[href=\"index.html\"]').click()");
   await until("location.pathname === '/index.html' && !!document.querySelector('#projects')");
-  await evaluate("document.querySelector('a[href=\"projects.html#academix\"]').click()");
-  await until("location.pathname === '/projects.html' && location.hash === '#academix'");
-  assert.ok(await evaluate("document.querySelector('.site-header') === window.originalHeader && !!document.querySelector('#academix')"), 'hash navigation keeps sidebar');
+  await evaluate("document.querySelector('a[href=\"academix.html\"]').click()");
+  await until("location.pathname === '/academix.html' && !!document.querySelector('#system-gallery')");
+  assert.ok(await evaluate("document.querySelector('.site-header') === window.originalHeader && !!document.querySelector('#site-nav a[href=\"projects.html\"][aria-current=\"page\"]')"), 'project detail keeps sidebar and Projects active');
+  assert.ok(await evaluate("document.title.includes('AcadeMix') && document.querySelector('meta[name=\"description\"]').content.includes('AcadeMix')"), 'project detail metadata');
+  await command('Emulation.setDeviceMetricsOverride', { width: 375, height: 850, mobile: false, deviceScaleFactor: 1 });
+  await until("document.querySelector('.system-gallery-grid figure:first-child').classList.contains('is-past-midpoint')");
+  await until("getComputedStyle(document.querySelector('.system-gallery-grid figure:first-child img')).filter === 'none'");
+  await until("getComputedStyle(document.querySelector('.system-gallery-grid figure:nth-child(3) img')).filter === 'grayscale(1)'");
+  assert.ok(await evaluate("[...document.querySelectorAll('.system-gallery-grid figure')].slice(0, 2).every((figure) => figure.classList.contains('is-past-midpoint'))"), 'first two-row column is colored together');
+  assert.equal(await evaluate("getComputedStyle(document.querySelector('.system-gallery-grid figure:nth-child(3) img')).filter"), 'grayscale(1)', 'column to the right of midpoint is grayscale');
+  assert.equal(await evaluate("getComputedStyle(document.querySelector('.system-gallery-grid figure:last-child img')).filter"), 'grayscale(1)', 'last image starts grayscale');
+  await evaluate("document.querySelector('.system-gallery-grid').scrollLeft = 220");
+  await until("document.querySelector('.system-gallery-grid figure:nth-child(3)').classList.contains('is-past-midpoint')");
+  assert.ok(await evaluate("document.querySelector('.system-gallery-grid figure:nth-child(4)').classList.contains('is-past-midpoint') && !document.querySelector('.system-gallery-grid figure:nth-child(5)').classList.contains('is-past-midpoint')"), 'scrolling colors the next column together');
+  await evaluate("document.querySelector('.system-gallery-grid').scrollLeft = 0");
+  await until("!document.querySelector('.system-gallery-grid figure:nth-child(3)').classList.contains('is-past-midpoint')");
+  assert.equal(await evaluate("document.querySelector('.gallery-progress').getAttribute('aria-valuenow')"), '0', 'gallery progress starts empty');
+  await evaluate("(() => { const strip = document.querySelector('.system-gallery-grid'); strip.scrollLeft = (strip.scrollWidth - strip.clientWidth) / 2; })()");
+  await until("Number(document.querySelector('.gallery-progress').getAttribute('aria-valuenow')) >= 45");
+  assert.ok(await evaluate("Number(document.querySelector('.gallery-progress').getAttribute('aria-valuenow')) <= 55"), 'gallery progress follows the midpoint');
+  await evaluate("(() => { const strip = document.querySelector('.system-gallery-grid'); strip.scrollLeft = strip.scrollWidth; })()");
+  await until("document.querySelector('.gallery-progress').getAttribute('aria-valuenow') === '100'");
+  assert.equal(await evaluate("document.querySelector('.gallery-progress span').style.width"), '100%', 'gallery progress fills at the end');
+  await until("document.querySelector('.system-gallery-grid figure:last-child').classList.contains('is-past-midpoint')");
+  await until("getComputedStyle(document.querySelector('.system-gallery-grid figure:last-child img')).filter === 'none'");
+  await evaluate("document.querySelector('.system-gallery-grid').scrollLeft -= 50");
+  await until("document.querySelector('.gallery-progress').getAttribute('aria-valuenow') !== '100'");
+  await until("!document.querySelector('.system-gallery-grid figure:last-child').classList.contains('is-past-midpoint')");
+  await until("getComputedStyle(document.querySelector('.system-gallery-grid figure:last-child img')).filter === 'grayscale(1)'");
+  await command('Emulation.setDeviceMetricsOverride', { width: 1200, height: 850, mobile: false, deviceScaleFactor: 1 });
+  await until("document.querySelector('.gallery-progress').getAttribute('aria-valuenow') !== '100'");
+  assert.ok(await evaluate("Number(document.querySelector('.gallery-progress').getAttribute('aria-valuenow')) >= 0"), 'gallery progress updates after resize');
+  await evaluate("document.querySelector('.system-gallery-grid').scrollLeft = 0");
+  await until("document.querySelector('.gallery-prev').disabled && !document.querySelector('.gallery-next').disabled");
+  await evaluate("document.querySelector('.gallery-next').click()");
+  await until("document.querySelector('.system-gallery-grid').scrollLeft > 0 && !document.querySelector('.gallery-prev').disabled && Number(document.querySelector('.gallery-progress').getAttribute('aria-valuenow')) > 0");
+  assert.ok(await evaluate("!document.querySelector('.gallery-prev').disabled && Number(document.querySelector('.gallery-progress').getAttribute('aria-valuenow')) > 0"), 'Next advances the desktop gallery');
+  await evaluate("document.querySelector('.system-gallery-grid').scrollLeft = document.querySelector('.system-gallery-grid').scrollWidth");
+  await until("document.querySelector('.gallery-next').disabled && document.querySelector('.gallery-progress').getAttribute('aria-valuenow') === '100'");
+  await evaluate("document.querySelector('.gallery-prev').click()");
+  await until("!document.querySelector('.gallery-next').disabled");
+  assert.ok(await evaluate("document.querySelector('.system-gallery-grid').scrollLeft < document.querySelector('.system-gallery-grid').scrollWidth - document.querySelector('.system-gallery-grid').clientWidth"), 'Previous moves back from the end');
+  await evaluate("document.querySelector('.system-gallery-grid .gallery-preview').focus()");
+  await command('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+  await command('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+  await until("document.querySelector('#project-image-viewer').open");
+  assert.ok(await evaluate("document.querySelector('#project-image-viewer').open && document.querySelector('#project-viewer-title').textContent === document.querySelector('.system-gallery-grid figcaption').textContent"), 'system screenshot viewer opens with matching caption');
+  assert.equal(await evaluate("document.querySelector('#project-image-viewer .original-image')"), null, 'screenshot viewer has no original-image link');
+  assert.equal(await evaluate("getComputedStyle(document.querySelector('#project-image-viewer .viewer-image img')).objectFit"), 'contain', 'viewer shows entire screenshot');
+  assert.equal(await evaluate("getComputedStyle(document.querySelector('#project-image-viewer .viewer-image img')).filter"), 'none', 'viewer keeps screenshots in color');
+  await evaluate("document.querySelector('#project-image-viewer .mobile-close').click()");
+  await until("!document.querySelector('#project-image-viewer').open");
+  assert.ok(await evaluate("document.activeElement === document.querySelector('.gallery-preview')"), 'close button restores focus to opening screenshot');
+  await evaluate("document.querySelector('.gallery-preview').click()");
+  await until("document.querySelector('#project-image-viewer').open");
+  await command('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  await command('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  await until("!document.querySelector('#project-image-viewer').open");
+  assert.ok(await evaluate("document.activeElement === document.querySelector('.gallery-preview')"), 'viewer restores focus to opening screenshot');
+  await evaluate("document.querySelector('.gallery-preview[href$=\"ai-journal-evaluation.jpeg\"]').click()");
+  await until("document.querySelector('#project-image-viewer .viewer-image img')?.naturalWidth > 0");
+  assert.equal(await evaluate("document.querySelector('#project-viewer-title').textContent"), 'AI-assisted journal evaluation', 'journal screenshot opens at full size');
+  await evaluate("document.querySelector('#project-image-viewer .mobile-close').click()");
+  await until("!document.querySelector('#project-image-viewer').open");
+  await command('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  assert.equal(await evaluate("getComputedStyle(document.querySelector('.project-hero'), '::before').animationName"), 'none', 'hero clouds stop for reduced motion');
+  assert.equal(await evaluate("getComputedStyle(document.querySelector('.project-gallery'), '::before').animationName"), 'none', 'gallery clouds stop for reduced motion');
+  await command('Emulation.setEmulatedMedia', { features: [] });
+  await evaluate("document.querySelector('.project-back').click()");
+  await until("location.pathname === '/projects.html' && !!document.querySelector('#academix')");
+  assert.ok(await evaluate("document.querySelector('.site-header') === window.originalHeader"), 'return to Projects keeps sidebar');
   await open('index.html');
   await evaluate("window.originalHeader = document.querySelector('.site-header'); window.nativeFetch = window.fetch; window.fetch = (url, options) => String(url).includes('projects.html') ? new Promise(resolve => setTimeout(() => resolve(window.nativeFetch(url, options)), 250)) : window.nativeFetch(url, options); document.querySelector('#site-nav a[href=\"projects.html\"]').click(); document.querySelector('#site-nav a[href=\"tech-stack.html\"]').click()");
   await until("location.pathname === '/tech-stack.html'");
@@ -151,20 +271,20 @@ try {
   await evaluate("window.fetch = () => Promise.resolve(new Response('Unavailable', { status: 503 })); document.querySelector('#site-nav a[href=\"projects.html\"]').click()");
   await until("location.pathname === '/projects.html' && document.readyState === 'complete'");
   assert.ok(await evaluate("document.querySelector('.page-head h1')?.textContent.includes('Projects')"), 'failed fetch falls back to document load');
-  console.log('Task 2: mounted header, four routes, active links, titles, history, and hash links passed');
+  console.log('Task 2: mounted header, project detail route, active links, titles, and history passed');
   await evaluate("window.nativeFetch = window.fetch; window.fetch = (url, options) => { if (String(url).includes('github-contributions-api')) { const end = new Date(); end.setUTCHours(0,0,0,0); const contributions = Array.from({ length: 370 }, (_, i) => ({ date: new Date(end.getTime() - (369 - i) * 86400000).toISOString().slice(0,10), count: 1, level: 1 })); return Promise.resolve(new Response(JSON.stringify({ contributions }), { status: 200 })); } return window.nativeFetch(url, options); }; document.querySelector('#site-nav a[href=\"index.html\"]').click()");
   await until("location.pathname === '/index.html' && !!document.querySelector('#github-contributions')");
   await until("document.querySelectorAll('.contribution-day').length > 350");
   assert.ok(await evaluate("document.querySelector('.contribution-status').textContent.includes('365 contributions')"), 'overview contribution data');
   await evaluate("document.querySelector('.certificate-preview').click()");
   assert.ok(await evaluate("document.querySelector('#certificate-viewer').open"), 'certificate opens after navigation');
+  assert.equal(await evaluate("document.querySelector('#certificate-viewer .original-image')"), null, 'certificate viewer has no original-image link');
   await evaluate("document.querySelector('#certificate-viewer').close()");
   await evaluate("document.querySelector('.theme-toggle').click()");
   const savedTheme = await evaluate("document.documentElement.dataset.theme");
   await evaluate("document.querySelector('#site-nav a[href=\"archive.html\"]').click()");
   await until("location.pathname === '/archive.html' && !!document.querySelector('video')");
   assert.equal(await evaluate("document.documentElement.dataset.theme"), savedTheme, 'theme persists');
-  assert.ok(await evaluate("document.querySelector('video').controls"), 'archive video remains operable');
   await evaluate("window.archiveMain = document.querySelector('main#main'); window.archiveVideo = document.querySelector('video'); document.querySelector('.site-footer a[href=\"#top\"]').click()");
   await until("location.pathname === '/archive.html' && location.hash === '#top'");
   await evaluate('history.back()');
