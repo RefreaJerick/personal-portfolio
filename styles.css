@@ -1916,6 +1916,19 @@ dd {
   color: var(--muted);
 }
 
+.project-live-link {
+  width: fit-content;
+  margin-top: 1rem;
+}
+
+.project-live-link:not([href]) {
+  color: var(--muted);
+  cursor: default;
+  opacity: .55;
+}
+
+.project-live-link:not([href]):hover .icon { transform: none; }
+
 .project-gallery {
   position: relative;
   isolation: isolate;
