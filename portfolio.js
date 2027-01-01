@@ -89,6 +89,25 @@ navigation.addEventListener("click", (event) => {
 window.addEventListener("pagehide", closeMenu);
 
 function setupPage(main) {
+  const gearButtons = [...main.querySelectorAll(".gear-visual")];
+  const gearTimers = new Map();
+  const resetGear = () => {
+    gearTimers.forEach((timer) => clearTimeout(timer));
+    gearTimers.clear();
+    gearButtons.forEach((button) => button.classList.remove("is-revealed"));
+  };
+  const revealGear = (event) => {
+    if (!compactLayout.matches && event.detail !== 0) return;
+    const button = event.currentTarget;
+    clearTimeout(gearTimers.get(button));
+    button.classList.add("is-revealed");
+    gearTimers.set(button, setTimeout(() => {
+      button.classList.remove("is-revealed");
+      gearTimers.delete(button);
+    }, 2000));
+  };
+  gearButtons.forEach((button) => button.addEventListener("click", revealGear));
+  if (gearButtons.length) compactLayout.addEventListener("change", resetGear);
   const portrait = main.querySelector(".portrait-frame");
   if (portrait) {
     const images = [...portrait.querySelectorAll("img")];
@@ -287,6 +306,9 @@ function setupPage(main) {
   }
   const stopContributions = window.initContributions(main);
   return () => {
+    resetGear();
+    gearButtons.forEach((button) => button.removeEventListener("click", revealGear));
+    if (gearButtons.length) compactLayout.removeEventListener("change", resetGear);
     if (projectStrip && projectProgress) {
       projectStrip.removeEventListener("scroll", updateProjectProgress);
       window.removeEventListener("resize", updateProjectProgress);
@@ -318,7 +340,7 @@ function setupPage(main) {
 
 let cleanupPage = setupPage(document.querySelector("main#main"));
 
-const portfolioPages = new Set(["index.html", "projects.html", "academix.html", "tech-stack.html", "archive.html"]);
+const portfolioPages = new Set(["index.html", "projects.html", "academix.html", "tech-stack.html", "gear.html", "archive.html"]);
 let navigationRequest;
 let mountedRoute = location.pathname + location.search;
 

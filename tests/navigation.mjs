@@ -67,12 +67,16 @@ try {
   const target = await command('Target.createTarget', { url: 'about:blank' });
   session = (await command('Target.attachToTarget', { targetId: target.targetId, flatten: true })).sessionId;
   await command('Runtime.enable');
-  for (const page of ['index.html', 'projects.html', 'academix.html', 'tech-stack.html', 'archive.html']) {
+  for (const page of ['index.html', 'projects.html', 'academix.html', 'tech-stack.html', 'gear.html', 'archive.html']) {
     await open(page);
     assert.equal(await evaluate("document.querySelectorAll('.site-header .sidebar-socials a').length"), 4, `${page} social links`);
     assert.equal(await evaluate("document.querySelectorAll('.hero-actions, .desktop-study').length"), 0, `${page} old hero elements`);
-    if (['projects.html', 'tech-stack.html', 'archive.html'].includes(page)) {
+    if (['projects.html', 'tech-stack.html', 'gear.html', 'archive.html'].includes(page)) {
       assert.ok(await evaluate("document.querySelector('.page-head > .page-back')?.getAttribute('href') === 'index.html'"), `${page} links back to Overview`);
+    }
+    if (page === 'gear.html') {
+      assert.deepEqual(await evaluate("[...document.querySelectorAll('.gear-card figcaption')].map(label => label.textContent)"), ['ASUS Vivobook 16', 'Attack Shark X66', 'Inphic F9', 'Tecno Pova Curve 2 5G']);
+      assert.ok(await evaluate("document.querySelector('#site-nav a[href=\"gear.html\"]')?.getAttribute('aria-current') === 'page'"), 'direct Gear load selects Gear');
     }
     if (page === 'academix.html') {
       assert.ok(await evaluate("document.querySelector('.page-head > .project-back')?.getAttribute('href') === 'projects.html' && !document.querySelector('.page-head > .page-back')"), 'project detail keeps All projects as its only back link');
@@ -216,7 +220,7 @@ try {
       }
     }
   }
-  console.log('Task 1: five pages, social links, hero portrait, floating sidebar, responsive geometry passed');
+  console.log('Task 1: six pages, social links, hero portrait, floating sidebar, responsive geometry passed');
   await open('index.html');
   await evaluate("window.originalHeader = document.querySelector('.site-header'); document.querySelector('#site-nav a[href=\"projects.html\"]').click()");
   await until("location.pathname === '/projects.html' && document.querySelector('.page-head h1')?.textContent.includes('Projects')");
@@ -233,6 +237,9 @@ try {
   await until("document.querySelectorAll('.stack-section')[8].classList.contains('is-centered')");
   assert.equal(await evaluate("getComputedStyle(document.querySelector('.stack-logo-capcut')).filter"), 'none', 'CapCut keeps the same artwork in both themes');
   await evaluate("window.scrollTo({ top: 0, behavior: 'instant' })");
+  await evaluate("document.querySelector('#site-nav a[href=\"gear.html\"]').click()");
+  await until("location.pathname === '/gear.html' && document.querySelector('.page-head h1')?.textContent.includes('Gear')");
+  assert.ok(await evaluate("document.querySelector('.site-header') === window.originalHeader && !!document.querySelector('#site-nav a[href=\"gear.html\"][aria-current=\"page\"]')"), 'Gear route keeps sidebar and active link');
   await evaluate("document.querySelector('#site-nav a[href=\"archive.html\"]').click()");
   await until("location.pathname === '/archive.html' && document.querySelector('.page-head h1')?.textContent.includes('Personal archive')");
   assert.ok(await evaluate("document.querySelector('.site-header') === window.originalHeader"));
@@ -241,7 +248,7 @@ try {
   await until('history.state?.scrollY > 100');
   const archiveScroll = await evaluate('window.scrollY');
   await evaluate('history.back()');
-  await until("location.pathname === '/tech-stack.html' && document.querySelector('.page-head h1')?.textContent.includes('Tech stack')");
+  await until("location.pathname === '/gear.html' && document.querySelector('.page-head h1')?.textContent.includes('Gear')");
   assert.ok(await evaluate("document.querySelector('.site-header') === window.originalHeader"), 'Back keeps sidebar');
   assert.ok(await evaluate("document.activeElement?.id === 'main'"), 'Back focuses new main content');
   await evaluate('history.forward()');
